@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1a1a2e">
+<title>HN ReadAloud</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #1a1a2e;
+  --surface: #16213e;
+  --surface2: #0f3460;
+  --text: #e0e0e0;
+  --text-dim: #8888aa;
+  --accent: #e94560;
+  --accent2: #533483;
+  --success: #4ecca3;
+  --warning: #f5a623;
+  --radius: 10px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+html, body { height: 100%; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-text-size-adjust: 100%;
+  overflow: hidden;
+}
+.screen { display: none; flex-direction: column; height: 100%; }
+.screen.active { display: flex; }
+
+/* URL Input Screen */
+#input-screen {
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+  padding-top: env(safe-area-inset-top, 20px);
+}
+#input-screen h1 {
+  font-size: 28px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+#input-screen .subtitle {
+  color: var(--text-dim);
+  font-size: 14px;
+  margin-bottom: 32px;
+}
+#url-input {
+  width: 100%;
+  max-width: 500px;
+  padding: 14px 16px;
+  font-size: 16px;
+  background: var(--surface);
+  border: 2px solid var(--surface2);
+  border-radius: var(--radius);
+  color: var(--text);
+  outline: none;
+  -webkit-appearance: none;
+}
+#url-input:focus { border-color: var(--accent); }
+#url-input::placeholder { color: var(--text-dim); }
+#load-btn {
+  width: 100%;
+  max-width: 500px;
+  margin-top: 16px;
+  padding: 14px;
+  font-size: 17px;
+  font-weight: 600;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+  min-height: 48px;
+  -webkit-tap-highlight-color: transparent;
+}
+#load-btn:active { opacity: 0.8; }
+#load-btn:disabled { opacity: 0.5; }
+#load-progress {
+  margin-top: 16px;
+  color: var(--text-dim);
+  font-size: 14px;
+  min-height: 20px;
+}
+.settings-gear {
+  position: absolute;
+  top: env(safe-area-inset-top, 12px);
+  right: 12px;
+  padding: 12px;
+  font-size: 24px;
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Reader Screen */
+#reader-screen {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.reader-header {
+  padding: 12px 16px 8px;
+  border-bottom: 1px solid var(--surface2);
+  flex-shrink: 0;
+}
+.story-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  line-height: 1.3;
+}
+.comment-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+.comment-meta .badge {
+  background: var(--surface2);
+  padding: 2px 8px;
+  border-radius: 12px;
+}
+.comment-author {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--accent);
+  margin-top: 4px;
+}
+.celebrity-star {
+  color: var(--warning);
+  font-size: 14px;
+}
+.comment-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-overflow-scrolling: touch;
+}
+.comment-body p { margin-bottom: 12px; }
+.comment-body pre, .comment-body code {
+  background: var(--surface);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+}
+.comment-body pre {
+  padding: 12px;
+  overflow-x: auto;
+  margin-bottom: 12px;
+}
+.comment-body a { color: var(--accent); }
+.summary-box {
+  background: var(--surface);
+  border-left: 3px solid var(--accent2);
+  padding: 12px;
+  margin-top: 12px;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.summary-box .summary-label {
+  font-size: 12px;
+  color: var(--accent2);
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+#summarize-btn, #read-summary-btn {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 8px 14px;
+  font-size: 13px;
+  background: var(--accent2);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#summarize-btn:disabled { opacity: 0.5; }
+
+/* Nav toolbar */
+.nav-toolbar {
+  flex-shrink: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--surface2);
+  padding: 8px 12px;
+  padding-bottom: calc(8px + var(--safe-bottom));
+}
+.nav-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+  justify-content: center;
+}
+.nav-row:last-child { margin-bottom: 0; }
+.nav-btn {
+  flex: 1;
+  min-height: 44px;
+  max-width: 100px;
+  padding: 8px 4px;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--surface2);
+  color: var(--text);
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.nav-btn:active { opacity: 0.7; }
+.nav-btn:disabled { opacity: 0.3; }
+.nav-btn.play-btn { background: var(--success); color: #1a1a2e; }
+.nav-btn.pause-btn { background: var(--warning); color: #1a1a2e; }
+.nav-btn.stop-btn { background: var(--accent); color: #fff; }
+.status-bar {
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-dim);
+  padding-top: 4px;
+}
+
+/* Banner */
+.banner {
+  display: none;
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+.banner.warning { background: var(--warning); color: #1a1a2e; display: block; }
+.banner.error { background: var(--accent); color: #fff; display: block; }
+
+/* Settings dialog */
+.dialog-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  z-index: 100;
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+}
+.dialog-overlay.active { display: flex; }
+.dialog {
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 24px;
+  width: 100%;
+  max-width: 400px;
+}
+.dialog h2 {
+  font-size: 20px;
+  margin-bottom: 16px;
+}
+.dialog label {
+  display: block;
+  font-size: 13px;
+  color: var(--text-dim);
+  margin-bottom: 6px;
+  margin-top: 16px;
+}
+.dialog label:first-of-type { margin-top: 0; }
+.dialog input, .dialog select {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 15px;
+  background: var(--bg);
+  border: 1px solid var(--surface2);
+  border-radius: var(--radius);
+  color: var(--text);
+  outline: none;
+  -webkit-appearance: none;
+}
+.dialog select { padding-right: 30px; }
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-dim);
+  margin-top: 8px;
+  cursor: pointer;
+}
+.checkbox-label input { width: auto; margin: 0; cursor: pointer; }
+.voice-hint {
+  font-size: 12px;
+  color: var(--text-dim);
+  margin-top: 6px;
+  line-height: 1.4;
+}
+.dialog-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 24px;
+}
+.dialog-actions button {
+  flex: 1;
+  padding: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.dialog-actions .cancel-btn { background: var(--surface2); color: var(--text); }
+.dialog-actions .save-btn { background: var(--accent); color: #fff; }
+
+/* Back button */
+.back-btn {
+  position: absolute;
+  top: env(safe-area-inset-top, 8px);
+  left: 8px;
+  padding: 8px 12px;
+  font-size: 16px;
+  background: none;
+  border: none;
+  color: var(--accent);
+  cursor: pointer;
+  z-index: 10;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Loading overlay */
+.loading-spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--text-dim);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<!-- Screen 1: URL Input -->
+<div id="input-screen" class="screen active">
+  <button class="settings-gear" id="settings-btn" aria-label="Settings">&#9881;</button>
+  <h1>HN ReadAloud</h1>
+  <p class="subtitle">Listen to Hacker News discussions</p>
+  <input type="url" id="url-input" placeholder="Paste HN URL (e.g. news.ycombinator.com/item?id=...)" autocapitalize="off" autocomplete="off">
+  <button id="load-btn">Load Discussion</button>
+  <div id="load-progress"></div>
+</div>
+
+<!-- Screen 2: Reader -->
+<div id="reader-screen" class="screen">
+  <button class="back-btn" id="back-btn">&#8249; Back</button>
+  <button class="settings-gear" id="reader-settings-btn" aria-label="Settings">&#9881;</button>
+  <div id="banner" class="banner"></div>
+  <div class="reader-header">
+    <div class="story-title" id="story-title"></div>
+    <div class="comment-meta" id="comment-meta"></div>
+    <div class="comment-author" id="comment-author"></div>
+  </div>
+  <div class="comment-body" id="comment-body">
+    <p style="color:var(--text-dim)">Loading comments...</p>
+  </div>
+  <div class="nav-toolbar">
+    <div class="nav-row">
+      <button class="nav-btn" id="btn-prev">Prev</button>
+      <button class="nav-btn pause-btn" id="btn-pause" style="display:none">Pause</button>
+      <button class="nav-btn play-btn" id="btn-play">Play</button>
+      <button class="nav-btn" id="btn-next">Next</button>
+    </div>
+    <div class="nav-row">
+      <button class="nav-btn" id="btn-reply">Reply</button>
+      <button class="nav-btn" id="btn-parent">Parent</button>
+      <button class="nav-btn" id="btn-root">Root</button>
+      <button class="nav-btn stop-btn" id="btn-stop">Stop</button>
+    </div>
+    <div class="status-bar" id="status-bar">Ready</div>
+  </div>
+</div>
+
+<!-- Settings Dialog -->
+<div class="dialog-overlay" id="settings-dialog">
+  <div class="dialog">
+    <h2>Settings</h2>
+    <label for="api-key-input">Anthropic API Key (for summarization)</label>
+    <input type="password" id="api-key-input" placeholder="sk-ant-...">
+    <label for="voice-select">Voice</label>
+    <select id="voice-select"><option value="">System Default</option></select>
+    <label class="checkbox-label"><input type="checkbox" id="show-all-voices"> Show all voices</label>
+    <p class="voice-hint">For best quality, download "Zoe (Premium)" or "Ava (Enhanced)" in System Settings &gt; Accessibility &gt; Spoken Content &gt; Voices. Not all system voices are available to web apps.</p>
+    <label for="rate-select">Speech Rate</label>
+    <select id="rate-select">
+      <option value="0.7">Slow</option>
+      <option value="0.85">Slightly Slow</option>
+      <option value="1" selected>Normal</option>
+      <option value="1.2">Slightly Fast</option>
+      <option value="1.5">Fast</option>
+    </select>
+    <div class="dialog-actions">
+      <button class="cancel-btn" id="settings-cancel">Cancel</button>
+      <button class="save-btn" id="settings-save">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── HN API ──────────────────────────────────────────────────────
+const HNApi = {
+  BASE: 'https://hacker-news.firebaseio.com/v0',
+
+  async fetchItem(id) {
+    const res = await fetch(`${this.BASE}/item/${id}.json`);
+    if (!res.ok) throw new Error(`Failed to fetch item ${id}`);
+    return res.json();
+  },
+
+  async fetchUser(username) {
+    const res = await fetch(`${this.BASE}/user/${username}.json`);
+    if (!res.ok) return null;
+    return res.json();
+  },
+
+  async fetchBatch(ids, onProgress) {
+    const results = [];
+    const batchSize = 10;
+    for (let i = 0; i < ids.length; i += batchSize) {
+      const batch = ids.slice(i, i + batchSize);
+      const items = await Promise.all(batch.map(id => this.fetchItem(id).catch(() => null)));
+      results.push(...items);
+      if (onProgress) onProgress(Math.min(i + batchSize, ids.length), ids.length);
+    }
+    return results;
+  },
+
+  parseStoryId(url) {
+    try {
+      // Handle bare IDs
+      if (/^\d+$/.test(url.trim())) return parseInt(url.trim());
+      const u = new URL(url.includes('://') ? url : 'https://' + url);
+      const id = u.searchParams.get('id');
+      if (id) return parseInt(id);
+    } catch (e) {}
+    return null;
+  }
+};
+
+// ── Comment Tree ────────────────────────────────────────────────
+const CommentTree = {
+  tree: null,
+  navState: null,
+
+  stripHtml(html) {
+    if (!html) return '';
+    let text = html;
+    // Replace <pre>/<code> blocks with placeholder
+    text = text.replace(/<pre><code>([\s\S]*?)<\/code><\/pre>/gi, ' [code block] ');
+    text = text.replace(/<code>([\s\S]*?)<\/code>/gi, ' [code] ');
+    // Replace <a> with text
+    text = text.replace(/<a\s[^>]*>([\s\S]*?)<\/a>/gi, '$1');
+    // Replace <p> with newlines
+    text = text.replace(/<p>/gi, '\n\n');
+    // Remove remaining tags
+    text = text.replace(/<[^>]+>/g, '');
+    // Decode entities
+    const el = document.createElement('textarea');
+    el.innerHTML = text;
+    text = el.value;
+    return text.trim();
+  },
+
+  makeNode(item) {
+    if (!item || item.deleted || item.dead) return null;
+    return {
+      id: item.id,
+      by: item.by || '[deleted]',
+      text: this.stripHtml(item.text),
+      htmlText: item.text || '',
+      time: item.time,
+      parentId: item.parent,
+      childIds: item.kids || [],
+      children: [],
+      childrenLoaded: false,
+      depth: 0,
+      dead: !!item.dead,
+      deleted: !!item.deleted,
+      isCelebrity: false,
+      karma: 0
+    };
+  },
+
+  buildTree(story, topLevelItems) {
+    const roots = [];
+    const nodeMap = new Map();
+
+    for (const item of topLevelItems) {
+      const node = this.makeNode(item);
+      if (!node) continue;
+      node.depth = 0;
+      nodeMap.set(node.id, node);
+      roots.push(node);
+    }
+
+    this.tree = {
+      storyId: story.id,
+      storyTitle: story.title,
+      storyUrl: story.url,
+      roots,
+      nodeMap
+    };
+
+    this.navState = {
+      currentId: roots.length > 0 ? roots[0].id : null,
+      isPlaying: false,
+      isPaused: false,
+      autoAdvance: true
+    };
+
+    return this.tree;
+  },
+
+  getCurrent() {
+    if (!this.tree || !this.navState.currentId) return null;
+    return this.tree.nodeMap.get(this.navState.currentId) || null;
+  },
+
+  getSiblings(node) {
+    if (!node) return [];
+    if (node.depth === 0) return this.tree.roots;
+    const parent = this.tree.nodeMap.get(node.parentId);
+    return parent ? parent.children : [];
+  },
+
+  getSiblingIndex(node) {
+    const siblings = this.getSiblings(node);
+    return siblings.findIndex(s => s.id === node.id);
+  },
+
+  nextSibling() {
+    const cur = this.getCurrent();
+    if (!cur) return null;
+    const siblings = this.getSiblings(cur);
+    const idx = this.getSiblingIndex(cur);
+    if (idx < siblings.length - 1) {
+      this.navState.currentId = siblings[idx + 1].id;
+      return this.getCurrent();
+    }
+    return null;
+  },
+
+  prevSibling() {
+    const cur = this.getCurrent();
+    if (!cur) return null;
+    const siblings = this.getSiblings(cur);
+    const idx = this.getSiblingIndex(cur);
+    if (idx > 0) {
+      this.navState.currentId = siblings[idx - 1].id;
+      return this.getCurrent();
+    }
+    return null;
+  },
+
+  async goToFirstChild() {
+    const cur = this.getCurrent();
+    if (!cur || cur.childIds.length === 0) return null;
+    if (!cur.childrenLoaded) {
+      await this.loadChildren(cur);
+    }
+    if (cur.children.length > 0) {
+      this.navState.currentId = cur.children[0].id;
+      return this.getCurrent();
+    }
+    return null;
+  },
+
+  goToParentThenNext() {
+    const cur = this.getCurrent();
+    if (!cur || cur.depth === 0) return null;
+    const parent = this.tree.nodeMap.get(cur.parentId);
+    if (!parent) return null;
+    this.navState.currentId = parent.id;
+    // Try to advance to parent's next sibling
+    const next = this.nextSibling();
+    if (next) return next;
+    // Stay at parent if no next sibling
+    return this.getCurrent();
+  },
+
+  nextRoot() {
+    const cur = this.getCurrent();
+    if (!cur) return null;
+    // Find current root
+    let rootNode = cur;
+    while (rootNode.depth > 0) {
+      rootNode = this.tree.nodeMap.get(rootNode.parentId);
+      if (!rootNode) break;
+    }
+    if (!rootNode) return null;
+    const rootIdx = this.tree.roots.findIndex(r => r.id === rootNode.id);
+    if (rootIdx < this.tree.roots.length - 1) {
+      this.navState.currentId = this.tree.roots[rootIdx + 1].id;
+      return this.getCurrent();
+    }
+    return null;
+  },
+
+  // BFS auto-advance: depth-first-ish - go to first child, then next sibling, then parent's next sibling
+  async autoAdvanceNext() {
+    const cur = this.getCurrent();
+    if (!cur) return null;
+
+    // Try first child
+    if (cur.childIds.length > 0) {
+      const child = await this.goToFirstChild();
+      if (child) return child;
+    }
+
+    // Try next sibling
+    const savedId = this.navState.currentId;
+    const next = this.nextSibling();
+    if (next) return next;
+
+    // Walk up and try parent's next sibling
+    this.navState.currentId = savedId;
+    let node = this.getCurrent();
+    while (node && node.depth > 0) {
+      const parent = this.tree.nodeMap.get(node.parentId);
+      if (!parent) break;
+      this.navState.currentId = parent.id;
+      const parentNext = this.nextSibling();
+      if (parentNext) return parentNext;
+      this.navState.currentId = parent.id;
+      node = parent;
+    }
+
+    // Try next root
+    return this.nextRoot();
+  },
+
+  async loadChildren(node) {
+    if (node.childrenLoaded) return;
+    const items = await HNApi.fetchBatch(node.childIds);
+    node.children = [];
+    for (const item of items) {
+      const child = this.makeNode(item);
+      if (!child) continue;
+      child.depth = node.depth + 1;
+      child.parentId = node.id;
+      this.tree.nodeMap.set(child.id, child);
+      node.children.push(child);
+    }
+    node.childrenLoaded = true;
+  },
+
+  async prefetchAhead() {
+    const cur = this.getCurrent();
+    if (!cur) return;
+    // Prefetch children of current
+    if (cur.childIds.length > 0 && !cur.childrenLoaded) {
+      await this.loadChildren(cur);
+    }
+    // Prefetch children of next sibling
+    const siblings = this.getSiblings(cur);
+    const idx = this.getSiblingIndex(cur);
+    if (idx < siblings.length - 1) {
+      const next = siblings[idx + 1];
+      if (next.childIds.length > 0 && !next.childrenLoaded) {
+        this.loadChildren(next).catch(() => {});
+      }
+    }
+  }
+};
+
+// ── TTS Controller ──────────────────────────────────────────────
+const TTS = {
+  synth: window.speechSynthesis,
+  primed: false,
+  chunks: [],
+  chunkIndex: 0,
+  currentUtterance: null,
+  onChunkProgress: null,
+  onFinished: null,
+  onStall: null,
+  stallTimer: null,
+  isPaused: false,
+  isSpeaking: false,
+
+  prime() {
+    if (this.primed) return;
+    const u = new SpeechSynthesisUtterance('');
+    this.synth.speak(u);
+    this.primed = true;
+  },
+
+  getVoice() {
+    const savedVoice = localStorage.getItem('hn-voice');
+    if (savedVoice) {
+      const voices = this.synth.getVoices();
+      const v = voices.find(v => v.name === savedVoice);
+      if (v) return v;
+    }
+    return null;
+  },
+
+  getRate() {
+    return parseFloat(localStorage.getItem('hn-rate') || '1');
+  },
+
+  chunkText(text) {
+    if (!text) return [''];
+    const chunks = [];
+    const maxLen = 200;
+    // Split into sentences
+    const sentences = text.match(/[^.!?\n]+[.!?\n]?\s*/g) || [text];
+    let current = '';
+    for (const sentence of sentences) {
+      if (current.length + sentence.length > maxLen && current.length > 0) {
+        chunks.push(current.trim());
+        current = '';
+      }
+      current += sentence;
+    }
+    if (current.trim()) chunks.push(current.trim());
+    return chunks.length > 0 ? chunks : [''];
+  },
+
+  speak(text, preamble) {
+    this.stop();
+    const fullText = preamble ? preamble + ' ' + text : text;
+    this.chunks = this.chunkText(fullText);
+    this.chunkIndex = 0;
+    this.isPaused = false;
+    this.isSpeaking = true;
+    this.speakCurrentChunk();
+  },
+
+  speakCurrentChunk() {
+    if (this.chunkIndex >= this.chunks.length) {
+      this.isSpeaking = false;
+      if (this.onFinished) this.onFinished();
+      return;
+    }
+
+    const text = this.chunks[this.chunkIndex];
+    const u = new SpeechSynthesisUtterance(text);
+    this.currentUtterance = u;
+
+    const voice = this.getVoice();
+    if (voice) u.voice = voice;
+    u.rate = this.getRate();
+
+    let startTime = 0;
+
+    u.onstart = () => {
+      startTime = Date.now();
+      this.clearStallTimer();
+      this.startStallTimer();
+    };
+
+    u.onend = () => {
+      this.clearStallTimer();
+      // Mute switch detection: if ended almost immediately, warn
+      if (startTime && Date.now() - startTime < 50 && text.length > 5) {
+        if (this.onMuteWarning) this.onMuteWarning();
+      }
+      if (!this.isPaused) {
+        this.chunkIndex++;
+        if (this.onChunkProgress) this.onChunkProgress(this.chunkIndex, this.chunks.length);
+        this.speakCurrentChunk();
+      }
+    };
+
+    u.onerror = (e) => {
+      this.clearStallTimer();
+      if (e.error === 'canceled' || e.error === 'interrupted') return;
+      this.chunkIndex++;
+      this.speakCurrentChunk();
+    };
+
+    if (this.onChunkProgress) this.onChunkProgress(this.chunkIndex + 1, this.chunks.length);
+    this.synth.speak(u);
+    this.startStallTimer();
+  },
+
+  startStallTimer() {
+    this.clearStallTimer();
+    this.stallTimer = setTimeout(() => {
+      if (this.isSpeaking && !this.isPaused) {
+        if (this.onStall) this.onStall();
+      }
+    }, 10000);
+  },
+
+  clearStallTimer() {
+    if (this.stallTimer) {
+      clearTimeout(this.stallTimer);
+      this.stallTimer = null;
+    }
+  },
+
+  pause() {
+    if (!this.isSpeaking) return;
+    this.isPaused = true;
+    // iOS workaround: cancel instead of pause
+    this.synth.cancel();
+    this.clearStallTimer();
+  },
+
+  resume() {
+    if (!this.isPaused) return;
+    this.isPaused = false;
+    this.isSpeaking = true;
+    this.speakCurrentChunk();
+  },
+
+  stop() {
+    this.isPaused = false;
+    this.isSpeaking = false;
+    this.chunks = [];
+    this.chunkIndex = 0;
+    this.currentUtterance = null;
+    this.clearStallTimer();
+    this.synth.cancel();
+  },
+
+  recoverFromStall() {
+    if (!this.isSpeaking) return;
+    this.synth.cancel();
+    this.speakCurrentChunk();
+  }
+};
+
+// ── Celebrity Cache ─────────────────────────────────────────────
+const CelebrityCache = {
+  cache: new Map(),
+  THRESHOLD: 50000,
+
+  async check(username) {
+    if (this.cache.has(username)) return this.cache.get(username);
+    const promise = HNApi.fetchUser(username).then(user => {
+      const result = {
+        isCelebrity: user && user.karma >= this.THRESHOLD,
+        karma: user ? user.karma : 0
+      };
+      this.cache.set(username, result);
+      return result;
+    }).catch(() => {
+      const result = { isCelebrity: false, karma: 0 };
+      this.cache.set(username, result);
+      return result;
+    });
+    this.cache.set(username, promise);
+    return promise;
+  },
+
+  async get(username) {
+    const result = await this.check(username);
+    if (result instanceof Promise) return result;
+    return result;
+  }
+};
+
+// ── Summarizer ──────────────────────────────────────────────────
+const Summarizer = {
+  async summarize(text) {
+    const apiKey = localStorage.getItem('hn-api-key');
+    if (!apiKey) throw new Error('No API key. Add one in Settings.');
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-5-20250929',
+        max_tokens: 300,
+        messages: [{
+          role: 'user',
+          content: `Summarize this HN comment in 1-2 sentences. Preserve key technical points and the commenter's position.\n\n${text}`
+        }]
+      })
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error?.message || `API error ${res.status}`);
+    }
+    const data = await res.json();
+    return data.content[0].text;
+  }
+};
+
+// ── UI ──────────────────────────────────────────────────────────
+const UI = {
+  els: {},
+
+  init() {
+    this.els = {
+      inputScreen: document.getElementById('input-screen'),
+      readerScreen: document.getElementById('reader-screen'),
+      urlInput: document.getElementById('url-input'),
+      loadBtn: document.getElementById('load-btn'),
+      loadProgress: document.getElementById('load-progress'),
+      settingsBtn: document.getElementById('settings-btn'),
+      readerSettingsBtn: document.getElementById('reader-settings-btn'),
+      settingsDialog: document.getElementById('settings-dialog'),
+      settingsCancel: document.getElementById('settings-cancel'),
+      settingsSave: document.getElementById('settings-save'),
+      apiKeyInput: document.getElementById('api-key-input'),
+      voiceSelect: document.getElementById('voice-select'),
+      showAllVoices: document.getElementById('show-all-voices'),
+      rateSelect: document.getElementById('rate-select'),
+      backBtn: document.getElementById('back-btn'),
+      storyTitle: document.getElementById('story-title'),
+      commentMeta: document.getElementById('comment-meta'),
+      commentAuthor: document.getElementById('comment-author'),
+      commentBody: document.getElementById('comment-body'),
+      banner: document.getElementById('banner'),
+      statusBar: document.getElementById('status-bar'),
+      btnPlay: document.getElementById('btn-play'),
+      btnPause: document.getElementById('btn-pause'),
+      btnStop: document.getElementById('btn-stop'),
+      btnPrev: document.getElementById('btn-prev'),
+      btnNext: document.getElementById('btn-next'),
+      btnReply: document.getElementById('btn-reply'),
+      btnParent: document.getElementById('btn-parent'),
+      btnRoot: document.getElementById('btn-root'),
+    };
+  },
+
+  showScreen(name) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(name + '-screen').classList.add('active');
+  },
+
+  showBanner(msg, type = 'warning') {
+    this.els.banner.textContent = msg;
+    this.els.banner.className = 'banner ' + type;
+    setTimeout(() => {
+      this.els.banner.className = 'banner';
+    }, 5000);
+  },
+
+  setStatus(msg) {
+    this.els.statusBar.textContent = msg;
+  },
+
+  setProgress(msg) {
+    this.els.loadProgress.innerHTML = msg;
+  },
+
+  renderComment(node) {
+    if (!node) {
+      this.els.commentBody.innerHTML = '<p style="color:var(--text-dim)">No comments found.</p>';
+      this.els.commentMeta.innerHTML = '';
+      this.els.commentAuthor.innerHTML = '';
+      return;
+    }
+
+    // Meta
+    const siblings = CommentTree.getSiblings(node);
+    const sibIdx = CommentTree.getSiblingIndex(node);
+    const replyCount = node.childIds.length;
+
+    this.els.commentMeta.innerHTML = `
+      <span class="badge">depth ${node.depth}</span>
+      <span class="badge">${sibIdx + 1} of ${siblings.length}</span>
+      <span class="badge">${replyCount} ${replyCount === 1 ? 'reply' : 'replies'}</span>
+    `;
+
+    // Author + time
+    const timeAgo = this.formatTime(node.time);
+    this.els.commentAuthor.innerHTML = `
+      <span>@${node.by}</span>
+      <span class="celebrity-star" id="celeb-badge" style="display:none">&#9733;</span>
+      <span style="color:var(--text-dim);font-size:12px">&middot; ${timeAgo}</span>
+    `;
+
+    // Check celebrity
+    CelebrityCache.get(node.by).then(result => {
+      if (result && result.isCelebrity) {
+        node.isCelebrity = true;
+        node.karma = result.karma;
+        const badge = document.getElementById('celeb-badge');
+        if (badge) badge.style.display = 'inline';
+      }
+    });
+
+    // Body
+    const htmlContent = this.formatHtmlContent(node.htmlText);
+    const showSummarize = node.text.length > 280 && localStorage.getItem('hn-api-key');
+    this.els.commentBody.innerHTML = htmlContent +
+      (showSummarize ? `<button id="summarize-btn" onclick="App.summarize()">Summarize with Claude</button>` : '');
+    this.els.commentBody.scrollTop = 0;
+
+    // Update nav button states
+    this.updateNavButtons(node);
+
+    // Prefetch
+    CommentTree.prefetchAhead().catch(() => {});
+  },
+
+  formatHtmlContent(html) {
+    if (!html) return '<p style="color:var(--text-dim)">[empty comment]</p>';
+    // Wrap in paragraphs if not already
+    let content = html;
+    if (!content.startsWith('<p>')) content = '<p>' + content;
+    return content;
+  },
+
+  formatTime(timestamp) {
+    const seconds = Math.floor(Date.now() / 1000 - timestamp);
+    if (seconds < 60) return 'just now';
+    if (seconds < 3600) return Math.floor(seconds / 60) + 'm ago';
+    if (seconds < 86400) return Math.floor(seconds / 3600) + 'h ago';
+    return Math.floor(seconds / 86400) + 'd ago';
+  },
+
+  updateNavButtons(node) {
+    const siblings = CommentTree.getSiblings(node);
+    const idx = CommentTree.getSiblingIndex(node);
+
+    this.els.btnPrev.disabled = idx <= 0;
+    this.els.btnNext.disabled = idx >= siblings.length - 1;
+    this.els.btnReply.disabled = node.childIds.length === 0;
+    this.els.btnParent.disabled = node.depth === 0;
+
+    // Check if there's a next root
+    let rootNode = node;
+    while (rootNode.depth > 0) {
+      rootNode = CommentTree.tree.nodeMap.get(rootNode.parentId);
+      if (!rootNode) break;
+    }
+    const rootIdx = rootNode ? CommentTree.tree.roots.findIndex(r => r.id === rootNode.id) : -1;
+    this.els.btnRoot.disabled = rootIdx >= CommentTree.tree.roots.length - 1;
+  },
+
+  showPlayButton() {
+    this.els.btnPlay.style.display = '';
+    this.els.btnPause.style.display = 'none';
+  },
+
+  showPauseButton() {
+    this.els.btnPlay.style.display = 'none';
+    this.els.btnPause.style.display = '';
+  },
+
+  populateVoices() {
+    const allVoices = TTS.synth.getVoices();
+    const showAll = this.els.showAllVoices && this.els.showAllVoices.checked;
+    const filtered = showAll ? allVoices : allVoices.filter(v =>
+      v.lang.startsWith('en-US') || v.lang.startsWith('en-GB') || v.lang.startsWith('de')
+    );
+    const select = this.els.voiceSelect;
+    select.innerHTML = '<option value="">System Default</option>';
+    // Sort: English first, then German, then rest
+    const sorted = [...filtered].sort((a, b) => {
+      const aEn = a.lang.startsWith('en');
+      const bEn = b.lang.startsWith('en');
+      if (aEn !== bEn) return aEn ? -1 : 1;
+      return a.name.localeCompare(b.name);
+    });
+    for (const v of sorted) {
+      const opt = document.createElement('option');
+      opt.value = v.name;
+      opt.textContent = `${v.name} (${v.lang})`;
+      select.appendChild(opt);
+    }
+    const saved = localStorage.getItem('hn-voice');
+    if (saved) select.value = saved;
+  }
+};
+
+// ── App ─────────────────────────────────────────────────────────
+const App = {
+  init() {
+    UI.init();
+    this.bindEvents();
+    this.loadSettings();
+
+    // Populate voices (may load async)
+    UI.populateVoices();
+    if (speechSynthesis.onvoiceschanged !== undefined) {
+      speechSynthesis.onvoiceschanged = () => UI.populateVoices();
+    }
+
+    // TTS callbacks
+    TTS.onChunkProgress = (current, total) => {
+      UI.setStatus(`Speaking chunk ${current}/${total}...`);
+    };
+    TTS.onFinished = () => this.onSpeechFinished();
+    TTS.onStall = () => this.onSpeechStall();
+    TTS.onMuteWarning = () => UI.showBanner('Check your mute switch / volume', 'warning');
+  },
+
+  bindEvents() {
+    UI.els.loadBtn.addEventListener('click', () => this.loadStory());
+    UI.els.urlInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') this.loadStory();
+    });
+
+    UI.els.backBtn.addEventListener('click', () => {
+      TTS.stop();
+      CommentTree.navState && (CommentTree.navState.isPlaying = false);
+      UI.showPlayButton();
+      UI.showScreen('input');
+    });
+
+    // Nav buttons
+    UI.els.btnPlay.addEventListener('click', () => this.play());
+    UI.els.btnPause.addEventListener('click', () => this.pause());
+    UI.els.btnStop.addEventListener('click', () => this.stopPlayback());
+    UI.els.btnPrev.addEventListener('click', () => this.navigate('prev'));
+    UI.els.btnNext.addEventListener('click', () => this.navigate('next'));
+    UI.els.btnReply.addEventListener('click', () => this.navigate('reply'));
+    UI.els.btnParent.addEventListener('click', () => this.navigate('parent'));
+    UI.els.btnRoot.addEventListener('click', () => this.navigate('root'));
+
+    // Settings
+    UI.els.settingsBtn.addEventListener('click', () => this.openSettings());
+    UI.els.readerSettingsBtn.addEventListener('click', () => this.openSettings());
+    UI.els.showAllVoices.addEventListener('change', () => UI.populateVoices());
+    UI.els.settingsCancel.addEventListener('click', () => this.closeSettings());
+    UI.els.settingsSave.addEventListener('click', () => this.saveSettings());
+    UI.els.settingsDialog.addEventListener('click', e => {
+      if (e.target === UI.els.settingsDialog) this.closeSettings();
+    });
+  },
+
+  async loadStory() {
+    const url = UI.els.urlInput.value.trim();
+    if (!url) return;
+
+    const storyId = HNApi.parseStoryId(url);
+    if (!storyId) {
+      UI.setProgress('Invalid HN URL. Use format: news.ycombinator.com/item?id=...');
+      return;
+    }
+
+    UI.els.loadBtn.disabled = true;
+    UI.setProgress('<span class="loading-spinner"></span>Fetching story...');
+
+    try {
+      const story = await HNApi.fetchItem(storyId);
+      if (!story) throw new Error('Story not found');
+
+      UI.setProgress(`<span class="loading-spinner"></span>Loading ${(story.kids || []).length} comments...`);
+
+      const topLevelIds = story.kids || [];
+      const topLevelItems = await HNApi.fetchBatch(topLevelIds, (loaded, total) => {
+        UI.setProgress(`<span class="loading-spinner"></span>Loading comments ${loaded}/${total}...`);
+      });
+
+      CommentTree.buildTree(story, topLevelItems);
+
+      // Switch to reader
+      UI.showScreen('reader');
+      UI.els.storyTitle.textContent = story.title;
+      const cur = CommentTree.getCurrent();
+      UI.renderComment(cur);
+      UI.setStatus('Ready');
+    } catch (err) {
+      UI.setProgress(`Error: ${err.message}`);
+    } finally {
+      UI.els.loadBtn.disabled = false;
+    }
+  },
+
+  play() {
+    TTS.prime();
+
+    // Resume if paused
+    if (TTS.isPaused) {
+      TTS.resume();
+      CommentTree.navState.isPaused = false;
+      CommentTree.navState.isPlaying = true;
+      UI.showPauseButton();
+      UI.setStatus('Resumed...');
+      return;
+    }
+
+    const node = CommentTree.getCurrent();
+    if (!node) return;
+
+    CommentTree.navState.isPlaying = true;
+    CommentTree.navState.isPaused = false;
+    UI.showPauseButton();
+
+    const preamble = node.isCelebrity
+      ? `Notable commenter ${node.by} says:`
+      : `${node.by} says:`;
+
+    TTS.speak(node.text, preamble);
+  },
+
+  pause() {
+    if (TTS.isPaused) {
+      // Resume
+      TTS.resume();
+      CommentTree.navState.isPaused = false;
+      UI.showPauseButton();
+      UI.setStatus('Resumed...');
+    } else {
+      // Pause
+      TTS.pause();
+      CommentTree.navState.isPaused = true;
+      UI.showPlayButton();
+      UI.setStatus('Paused');
+    }
+  },
+
+  stopPlayback() {
+    TTS.stop();
+    CommentTree.navState.isPlaying = false;
+    CommentTree.navState.isPaused = false;
+    UI.showPlayButton();
+    UI.setStatus('Stopped');
+  },
+
+  async navigate(direction) {
+    const wasPlaying = CommentTree.navState.isPlaying && !CommentTree.navState.isPaused;
+    if (wasPlaying) TTS.stop();
+
+    let result = null;
+    switch (direction) {
+      case 'prev': result = CommentTree.prevSibling(); break;
+      case 'next': result = CommentTree.nextSibling(); break;
+      case 'reply':
+        UI.setStatus('Loading replies...');
+        result = await CommentTree.goToFirstChild();
+        break;
+      case 'parent': result = CommentTree.goToParentThenNext(); break;
+      case 'root': result = CommentTree.nextRoot(); break;
+    }
+
+    if (result) {
+      UI.renderComment(result);
+      if (wasPlaying) this.play();
+      else UI.setStatus('Ready');
+    } else {
+      UI.setStatus(`No ${direction} comment`);
+    }
+  },
+
+  async onSpeechFinished() {
+    if (!CommentTree.navState.isPlaying || CommentTree.navState.isPaused) {
+      UI.showPlayButton();
+      CommentTree.navState.isPlaying = false;
+      UI.setStatus('Finished');
+      return;
+    }
+
+    if (CommentTree.navState.autoAdvance) {
+      UI.setStatus('Loading next comment...');
+      const next = await CommentTree.autoAdvanceNext();
+      if (next) {
+        UI.renderComment(next);
+        this.play();
+      } else {
+        UI.showPlayButton();
+        CommentTree.navState.isPlaying = false;
+        UI.setStatus('End of comments');
+      }
+    } else {
+      UI.showPlayButton();
+      CommentTree.navState.isPlaying = false;
+      UI.setStatus('Finished');
+    }
+  },
+
+  onSpeechStall() {
+    UI.showBanner('Speech stalled. Tap to retry.', 'error');
+    UI.els.banner.onclick = () => {
+      TTS.recoverFromStall();
+      UI.els.banner.className = 'banner';
+      UI.els.banner.onclick = null;
+    };
+  },
+
+  async summarize() {
+    const node = CommentTree.getCurrent();
+    if (!node) return;
+
+    const btn = document.getElementById('summarize-btn');
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Summarizing...';
+    }
+
+    try {
+      const summary = await Summarizer.summarize(node.text);
+      this._lastSummary = summary;
+      const summaryHtml = `
+        <div class="summary-box">
+          <div class="summary-label">Claude Summary</div>
+          ${summary}
+          <br><button id="read-summary-btn" onclick="App.readSummary()">Read Summary Aloud</button>
+        </div>
+      `;
+      if (btn) btn.outerHTML = summaryHtml;
+    } catch (err) {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Summarize with Claude';
+      }
+      UI.showBanner(err.message, 'error');
+    }
+  },
+
+  readSummary() {
+    if (!this._lastSummary) return;
+    TTS.prime();
+    TTS.speak(this._lastSummary);
+    UI.showPauseButton();
+    CommentTree.navState.isPlaying = true;
+  },
+
+  openSettings() {
+    this.loadSettings();
+    UI.els.settingsDialog.classList.add('active');
+  },
+
+  closeSettings() {
+    UI.els.settingsDialog.classList.remove('active');
+  },
+
+  loadSettings() {
+    UI.els.apiKeyInput.value = localStorage.getItem('hn-api-key') || '';
+    UI.els.rateSelect.value = localStorage.getItem('hn-rate') || '1';
+    const savedVoice = localStorage.getItem('hn-voice') || '';
+    if (savedVoice) UI.els.voiceSelect.value = savedVoice;
+  },
+
+  saveSettings() {
+    const key = UI.els.apiKeyInput.value.trim();
+    if (key) localStorage.setItem('hn-api-key', key);
+    else localStorage.removeItem('hn-api-key');
+
+    const voice = UI.els.voiceSelect.value;
+    if (voice) localStorage.setItem('hn-voice', voice);
+    else localStorage.removeItem('hn-voice');
+
+    localStorage.setItem('hn-rate', UI.els.rateSelect.value);
+    this.closeSettings();
+  }
+};
+
+// ── Init ────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => App.init());
+</script>
+</body>
+</html>
