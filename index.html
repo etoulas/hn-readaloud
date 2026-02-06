@@ -115,18 +115,6 @@ body {
   margin-bottom: 6px;
   line-height: 1.3;
 }
-.comment-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  font-size: 13px;
-  color: var(--text-dim);
-}
-.comment-meta .badge {
-  background: var(--surface2);
-  padding: 2px 8px;
-  border-radius: 12px;
-}
 .comment-author {
   display: flex;
   align-items: center;
@@ -160,6 +148,88 @@ body {
   margin-bottom: 12px;
 }
 .comment-body a { color: var(--accent); }
+
+/* Breadcrumb trail */
+.breadcrumb-trail {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 13px;
+  padding: 6px 0 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.breadcrumb-trail:empty { display: none; }
+.breadcrumb-trail::-webkit-scrollbar { display: none; }
+.crumb {
+  color: var(--text-dim);
+  white-space: nowrap;
+  padding: 2px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.crumb:active { background: var(--surface2); }
+.crumb.current {
+  color: var(--accent);
+  font-weight: 600;
+  cursor: default;
+}
+.crumb-sep {
+  color: var(--text-dim);
+  opacity: 0.3;
+  flex-shrink: 0;
+}
+
+/* Sibling position dots */
+.sibling-dots {
+  display: flex;
+  gap: 3px;
+  padding: 6px 0 2px;
+  align-items: center;
+}
+.sibling-dots:empty { display: none; }
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--surface2);
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+.dot.active {
+  background: var(--accent);
+  transform: scale(1.5);
+}
+.dot-label {
+  font-size: 11px;
+  color: var(--text-dim);
+  padding-left: 4px;
+  white-space: nowrap;
+}
+
+/* Depth indicator bars in comment body */
+.comment-body-inner {
+  display: flex;
+  gap: 12px;
+  min-height: 100%;
+}
+.depth-bars {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.depth-bar {
+  width: 3px;
+  border-radius: 2px;
+  opacity: 0.5;
+}
+.comment-text {
+  flex: 1;
+  min-width: 0;
+}
+
 .summary-box {
   background: var(--surface);
   border-left: 3px solid var(--accent2);
@@ -194,35 +264,74 @@ body {
   flex-shrink: 0;
   background: var(--surface);
   border-top: 1px solid var(--surface2);
-  padding: 8px 12px;
-  padding-bottom: calc(8px + var(--safe-bottom));
+  padding: 10px 16px;
+  padding-bottom: calc(10px + var(--safe-bottom));
 }
 .nav-row {
   display: flex;
   gap: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
   justify-content: center;
+  align-items: center;
 }
 .nav-row:last-child { margin-bottom: 0; }
-.nav-btn {
-  flex: 1;
+/* Transport controls */
+.transport-row { gap: 16px; }
+.skip-btn {
+  width: 52px;
   min-height: 44px;
-  max-width: 100px;
-  padding: 8px 4px;
-  font-size: 13px;
-  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
   background: var(--surface2);
   color: var(--text);
   border: none;
   border-radius: var(--radius);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  font-size: 11px;
+  font-weight: 600;
 }
-.nav-btn:active { opacity: 0.7; }
-.nav-btn:disabled { opacity: 0.3; }
-.nav-btn.play-btn { background: var(--success); color: #1a1a2e; }
-.nav-btn.pause-btn { background: var(--warning); color: #1a1a2e; }
-.nav-btn.stop-btn { background: var(--accent); color: #fff; }
+.skip-btn:active { opacity: 0.7; }
+.skip-btn:disabled { opacity: 0.3; }
+.skip-btn .icon { font-size: 18px; line-height: 1; }
+.play-pause-btn {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: none;
+  font-size: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  flex-shrink: 0;
+}
+.play-pause-btn:active { opacity: 0.8; }
+.play-pause-btn.play-btn { background: var(--success); color: #1a1a2e; }
+.play-pause-btn.pause-btn { background: var(--warning); color: #1a1a2e; }
+/* Tree navigation buttons */
+.tree-row { gap: 6px; }
+.tree-btn {
+  flex: 1;
+  min-height: 38px;
+  max-width: 88px;
+  padding: 6px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--surface2);
+  color: var(--text);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.tree-btn:active { opacity: 0.7; }
+.tree-btn:disabled { opacity: 0.3; }
+.tree-btn.stop-btn { background: var(--accent); color: #fff; }
 .status-bar {
   text-align: center;
   font-size: 12px;
@@ -366,24 +475,25 @@ body {
   <div id="banner" class="banner"></div>
   <div class="reader-header">
     <div class="story-title" id="story-title"></div>
-    <div class="comment-meta" id="comment-meta"></div>
+    <div class="breadcrumb-trail" id="breadcrumb-trail"></div>
+    <div class="sibling-dots" id="sibling-dots"></div>
     <div class="comment-author" id="comment-author"></div>
   </div>
   <div class="comment-body" id="comment-body">
     <p style="color:var(--text-dim)">Loading comments...</p>
   </div>
   <div class="nav-toolbar">
-    <div class="nav-row">
-      <button class="nav-btn" id="btn-prev">Prev</button>
-      <button class="nav-btn pause-btn" id="btn-pause" style="display:none">Pause</button>
-      <button class="nav-btn play-btn" id="btn-play">Play</button>
-      <button class="nav-btn" id="btn-next">Next</button>
+    <div class="nav-row transport-row">
+      <button class="skip-btn" id="btn-prev" aria-label="Previous comment"><span class="icon">⏮</span>Prev</button>
+      <button class="play-pause-btn play-btn" id="btn-play" aria-label="Play">&#9654;</button>
+      <button class="play-pause-btn pause-btn" id="btn-pause" style="display:none" aria-label="Pause">⏸</button>
+      <button class="skip-btn" id="btn-next" aria-label="Next comment"><span class="icon">⏭</span>Next</button>
     </div>
-    <div class="nav-row">
-      <button class="nav-btn" id="btn-reply">Reply</button>
-      <button class="nav-btn" id="btn-parent">Parent</button>
-      <button class="nav-btn" id="btn-root">Root</button>
-      <button class="nav-btn stop-btn" id="btn-stop">Stop</button>
+    <div class="nav-row tree-row">
+      <button class="tree-btn" id="btn-parent">▲ Up</button>
+      <button class="tree-btn" id="btn-reply">▼ Replies</button>
+      <button class="tree-btn" id="btn-root">Next Thread</button>
+      <button class="tree-btn stop-btn" id="btn-stop">■ Stop</button>
     </div>
     <div class="status-bar" id="status-bar">Ready</div>
   </div>
@@ -678,6 +788,34 @@ const CommentTree = {
         this.loadChildren(next).catch(() => {});
       }
     }
+  },
+
+  goToParent() {
+    const cur = this.getCurrent();
+    if (!cur || cur.depth === 0) return null;
+    const parent = this.tree.nodeMap.get(cur.parentId);
+    if (!parent) return null;
+    this.navState.currentId = parent.id;
+    return this.getCurrent();
+  },
+
+  getAncestorPath(node) {
+    const path = [];
+    let current = node;
+    while (current) {
+      path.unshift(current);
+      if (current.depth === 0) break;
+      current = this.tree.nodeMap.get(current.parentId);
+    }
+    return path;
+  },
+
+  goToNode(id) {
+    if (this.tree.nodeMap.has(id)) {
+      this.navState.currentId = id;
+      return this.getCurrent();
+    }
+    return null;
   }
 };
 
@@ -925,7 +1063,8 @@ const UI = {
       rateSelect: document.getElementById('rate-select'),
       backBtn: document.getElementById('back-btn'),
       storyTitle: document.getElementById('story-title'),
-      commentMeta: document.getElementById('comment-meta'),
+      breadcrumbTrail: document.getElementById('breadcrumb-trail'),
+      siblingDots: document.getElementById('sibling-dots'),
       commentAuthor: document.getElementById('comment-author'),
       commentBody: document.getElementById('comment-body'),
       banner: document.getElementById('banner'),
@@ -962,24 +1101,41 @@ const UI = {
     this.els.loadProgress.innerHTML = msg;
   },
 
+  DEPTH_COLORS: ['#e94560', '#7b5ea7', '#4ecca3', '#f5a623', '#00b8d4', '#e040fb'],
+
   renderComment(node) {
     if (!node) {
       this.els.commentBody.innerHTML = '<p style="color:var(--text-dim)">No comments found.</p>';
-      this.els.commentMeta.innerHTML = '';
+      this.els.breadcrumbTrail.innerHTML = '';
+      this.els.siblingDots.innerHTML = '';
       this.els.commentAuthor.innerHTML = '';
       return;
     }
 
-    // Meta
+    // Breadcrumb trail
+    const ancestors = CommentTree.getAncestorPath(node);
+    if (ancestors.length > 1) {
+      this.els.breadcrumbTrail.innerHTML = ancestors.map((a, i) => {
+        const isLast = i === ancestors.length - 1;
+        const sep = i < ancestors.length - 1 ? '<span class="crumb-sep">›</span>' : '';
+        return `<span class="crumb${isLast ? ' current' : ''}" data-id="${a.id}">@${a.by}</span>${sep}`;
+      }).join('');
+      // Scroll breadcrumb to end to show current
+      this.els.breadcrumbTrail.scrollLeft = this.els.breadcrumbTrail.scrollWidth;
+    } else {
+      this.els.breadcrumbTrail.innerHTML = '';
+    }
+
+    // Sibling position dots
     const siblings = CommentTree.getSiblings(node);
     const sibIdx = CommentTree.getSiblingIndex(node);
-    const replyCount = node.childIds.length;
-
-    this.els.commentMeta.innerHTML = `
-      <span class="badge">depth ${node.depth}</span>
-      <span class="badge">${sibIdx + 1} of ${siblings.length}</span>
-      <span class="badge">${replyCount} ${replyCount === 1 ? 'reply' : 'replies'}</span>
-    `;
+    if (siblings.length <= 30) {
+      this.els.siblingDots.innerHTML = siblings.map((_, i) =>
+        `<span class="dot${i === sibIdx ? ' active' : ''}"></span>`
+      ).join('') + `<span class="dot-label">${sibIdx + 1}/${siblings.length}</span>`;
+    } else {
+      this.els.siblingDots.innerHTML = `<span class="dot-label">${sibIdx + 1} of ${siblings.length}</span>`;
+    }
 
     // Author + time
     const timeAgo = this.formatTime(node.time);
@@ -999,11 +1155,25 @@ const UI = {
       }
     });
 
-    // Body
+    // Body with depth indicator bars
     const htmlContent = this.formatHtmlContent(node.htmlText);
     const showSummarize = node.text.length > 280 && localStorage.getItem('hn-api-key');
-    this.els.commentBody.innerHTML = htmlContent +
-      (showSummarize ? `<button id="summarize-btn" onclick="App.summarize()">Summarize with Claude</button>` : '');
+    const depthBarsHtml = node.depth > 0
+      ? `<div class="depth-bars">${
+          Array.from({length: node.depth}, (_, i) =>
+            `<div class="depth-bar" style="background:${this.DEPTH_COLORS[i % this.DEPTH_COLORS.length]}"></div>`
+          ).join('')
+        }</div>`
+      : '';
+    this.els.commentBody.innerHTML = `
+      <div class="comment-body-inner">
+        ${depthBarsHtml}
+        <div class="comment-text">
+          ${htmlContent}
+          ${showSummarize ? `<button id="summarize-btn" onclick="App.summarize()">Summarize with Claude</button>` : ''}
+        </div>
+      </div>
+    `;
     this.els.commentBody.scrollTop = 0;
 
     // Update nav button states
@@ -1035,7 +1205,12 @@ const UI = {
 
     this.els.btnPrev.disabled = idx <= 0;
     this.els.btnNext.disabled = idx >= siblings.length - 1;
-    this.els.btnReply.disabled = node.childIds.length === 0;
+
+    // Reply button with count
+    const replyCount = node.childIds.length;
+    this.els.btnReply.disabled = replyCount === 0;
+    this.els.btnReply.textContent = replyCount > 0 ? `▼ Replies (${replyCount})` : '▼ Replies';
+
     this.els.btnParent.disabled = node.depth === 0;
 
     // Check if there's a next root
@@ -1117,6 +1292,21 @@ const App = {
       CommentTree.navState && (CommentTree.navState.isPlaying = false);
       UI.showPlayButton();
       UI.showScreen('input');
+    });
+
+    // Breadcrumb navigation
+    UI.els.breadcrumbTrail.addEventListener('click', (e) => {
+      const crumb = e.target.closest('.crumb');
+      if (!crumb || crumb.classList.contains('current')) return;
+      const nodeId = parseInt(crumb.dataset.id);
+      if (!nodeId) return;
+      const wasPlaying = CommentTree.navState.isPlaying && !CommentTree.navState.isPaused;
+      if (wasPlaying) TTS.stop();
+      const node = CommentTree.goToNode(nodeId);
+      if (node) {
+        UI.renderComment(node);
+        if (wasPlaying) this.play();
+      }
     });
 
     // Nav buttons
@@ -1242,7 +1432,7 @@ const App = {
         UI.setStatus('Loading replies...');
         result = await CommentTree.goToFirstChild();
         break;
-      case 'parent': result = CommentTree.goToParentThenNext(); break;
+      case 'parent': result = CommentTree.goToParent(); break;
       case 'root': result = CommentTree.nextRoot(); break;
     }
 
